@@ -442,10 +442,12 @@ A model vendor (OpenAI, Anthropic, Ollama…) is a plugin too: `marvin_integrati
 contract. It is installed site-wide by the platform operator; every workspace can then choose it in its
 AI settings, with the platform's credentials or its own. One package per vendor.
 
-A provider subclasses `AIProvider` and implements `complete`, `complete_structured`, `list_models` and
-`test_connection` (plus `complete_with_tools`, `embed`, `pull_model` when its capability flags say so),
-speaking Marvin's vendor-neutral `Message` / `ToolCall` / `ToolDefinition` / `ImagePart` /
-`CompletionResult`. It declares:
+A provider subclasses `AIProvider` and implements `complete`, `list_models` and `test_connection` (plus
+`complete_with_tools`, `embed`, `pull_model` when its capability flags say so), speaking Marvin's
+vendor-neutral `Message` / `ToolCall` / `ToolDefinition` / `ImagePart` / `CompletionResult`. Structured
+answers go through `execute_operation`: override it for a vendor's native JSON-schema output.
+`complete_structured` is built on it (earlier SDK releases require a provider to define it too, as
+`return self.execute_operation(...)[0]`). It declares:
 
 - `credentials`: `Credential`s by key. `api_key` comes from a secret, `base_url` from settings or the
   workspace's provider row, any other key (Azure's `api_version`) is an option. In platform mode Marvin

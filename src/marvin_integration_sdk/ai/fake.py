@@ -166,9 +166,6 @@ class FakeAIProvider(AIProvider):
         reply = self._request("complete_with_tools", model, messages, options, tools=[asdict(t) for t in tools], tool_choice=tool_choice)
         return self._result(reply, model)
 
-    def complete_structured(self, messages: list[Message], model: str, output_schema: dict, options: CompletionOptions | None = None) -> dict:
-        return self.execute_operation(messages, model, output_schema, options)[0]
-
     def execute_operation(self, messages, model, output_schema, options=None):
         result = self._result(self._request("structured", model, messages, options, schema=output_schema), model)
         return json.loads(result.content or "{}"), result

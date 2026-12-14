@@ -9,6 +9,7 @@ from marvin_integration_sdk.ai import (
     AIConfigError,
     AIProvider,
     AIProviderPlugin,
+    CompletionResult,
     Credential,
     ImagePart,
     Message,
@@ -143,3 +144,34 @@ def test_the_fake_records_what_it_was_sent():
     assert provider.complete([Message("user", "hi")], "fake-model").content == "Hello."
     assert transport.requests[-1]["op"] == "complete"
     assert transport.requests[-1]["messages"] == [{"role": "user", "content": "hi"}]
+
+
+class _OnePath(AIProvider):
+    """What a new provider writes: ``execute_operation`` (here the SDK default, over ``complete``) and nothing else
+    for structured answers."""
+
+    provider_type = "onepath"
+    display_name = "One path"
+
+    def __init__(self, answer: str) -> None:
+        self.answer = answer
+
+    def complete(self, messages, model, options=None):
+        return CompletionResult(content=self.answer, prompt_tokens=1, completion_tokens=1, total_tokens=2, model=model)
+
+    def list_models(self):
+        return ["m"]
+
+    def test_connection(self):
+        return True, "ok"
+
+
+def test_complete_structured_is_execute_operation_without_the_usage():
+    assert _OnePath('```json\n{"ok": true}\n```').complete_structured([Message("user", "hi")], "m", {"type": "object"}) == {"ok": True}
+
+
+def test_complete_structured_raises_when_the_answer_is_not_json():
+    provider = _OnePath("Sure! Here you go.")
+    assert provider.execute_operation([Message("user", "hi")], "m", {})[0] == {"raw": "Sure! Here you go."}
+    with pytest.raises(ValueError, match="did not answer with JSON"):
+        provider.complete_structured([Message("user", "hi")], "m", {})

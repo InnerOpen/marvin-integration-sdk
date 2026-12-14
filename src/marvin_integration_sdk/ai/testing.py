@@ -129,6 +129,18 @@ class AIProviderContract:
         assert parsed == {"summary": "Don't panic."}
         assert (result.prompt_tokens, result.completion_tokens) == (30, 5)
 
+    def test_the_structured_check_sends_what_an_operation_sends(self, provider, transport, model):
+        """``complete_structured`` (Marvin's "can this model give structured answers" check) and ``execute_operation``
+        (every operation) are one path: a check that sends something else can pass or fail for the wrong reason."""
+        schema = {"type": "object", "properties": {"summary": {"type": "string"}}}
+        messages = [Message("user", "Summarise.")]
+        transport.reply_text(json.dumps({"summary": "Don't panic."}))
+        provider.execute_operation(messages, model, schema)
+        operation = transport.last_request()
+        transport.reply_text(json.dumps({"summary": "Don't panic."}))
+        provider.complete_structured(messages, model, schema)
+        assert transport.last_request() == operation
+
     # ── tools ────────────────────────────────────────────────────────────────
 
     def test_tool_calls_come_back_decoded(self, provider, transport, model):

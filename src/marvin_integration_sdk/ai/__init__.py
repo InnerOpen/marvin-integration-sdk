@@ -377,9 +377,16 @@ class AIProvider(ABC):
     def complete(self, messages: list[Message], model: str, options: CompletionOptions | None = None) -> CompletionResult:
         """Send a chat completion request and return the result."""
 
-    @abstractmethod
     def complete_structured(self, messages: list[Message], model: str, output_schema: dict, options: CompletionOptions | None = None) -> dict:
-        """Request structured (JSON) output conforming to output_schema."""
+        """Request structured (JSON) output conforming to output_schema.
+
+        The answer of ``execute_operation`` without its usage, so both send the same request. Implement
+        ``execute_operation``, not this. Raises ``ValueError`` when the model's answer isn't JSON.
+        """
+        parsed, result = self.execute_operation(messages, model, output_schema, options)
+        if parsed == {"raw": result.content}:  # execute_operation's default for an answer it could not parse
+            raise ValueError(f"{model} did not answer with JSON")
+        return parsed
 
     @abstractmethod
     def list_models(self) -> list[str]:
