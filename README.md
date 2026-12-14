@@ -361,6 +361,23 @@ attempts (past the end of `backoff` the last delay repeats), and `then` applies 
 already processed isn't applied twice. Malformed policies are rejected at `@register_provider`, and
 Marvin shows each one in plain words (`Handle.describe()`), e.g. "retry 3× (2m, 10m, 1h), then send to review".
 
+## Result keys Marvin reads
+
+An action returns any dict. Marvin gives these keys a meaning, so use them only for it:
+
+| Key | Read by | Meaning |
+| --- | --- | --- |
+| `records` | scheduled tasks | list of dicts; each new one (by slug) becomes an entry, as the task's `outputs` says |
+| `secret_update` | scheduled tasks | a string that replaces the connection's credential (a refreshed token) |
+| `checked`, `matched`, `sent`, `skipped`, `would_send`, `dry_run` | scheduled tasks | the run's summary line; a run where nothing matched, was sent or failed is not logged |
+| `usage` | workflow steps, capability calls | what the call spent: `provider_type`, `model`, `input_tokens`, `output_tokens`, `total_tokens` for a token-billed call, or the provider's own units; a call with a `usage` dict is recorded in AI executions |
+
+Before a paid call has been measured, Marvin asks `IntegrationProvider.estimate_cost(key, args)` for a figure to show
+on the approval card (optional; the default says nothing).
+
+A storage provider's `put(..., metadata=...)` may receive `content_disposition`: the `Content-Disposition` header to
+store on the object so a download keeps the original filename.
+
 ## Ship it
 
 Expose the provider via an entry point so an installed Marvin discovers it automatically:

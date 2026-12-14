@@ -135,6 +135,9 @@ class StorageProvider(ABC):
 
     slug: ClassVar[str] = ""
     """The name the operator selects it by (``STORAGE_PROVIDER``) and asset rows record."""
+    logo: ClassVar[str] = ""
+    """Optional official logo, as ``IntegrationProvider.logo``: an ``.svg`` or ``.png`` in this class's package, read with
+    ``load_logo``. Marvin validates it and shows it beside the provider's name."""
     settings: ClassVar[tuple[Setting, ...]] = ()
     workspace_settings: ClassVar[tuple[Setting, ...]] = ()
     """The settings a workspace supplies to keep its assets in its own bucket ("bring your own storage"); empty

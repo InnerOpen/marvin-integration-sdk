@@ -3,6 +3,8 @@ conformance kit run on the reference fake."""
 
 import pytest
 
+import json
+
 from marvin_integration_sdk.ai import (
     API_KEY,
     BASE_URL,
@@ -175,3 +177,14 @@ def test_complete_structured_raises_when_the_answer_is_not_json():
     assert provider.execute_operation([Message("user", "hi")], "m", {})[0] == {"raw": "Sure! Here you go."}
     with pytest.raises(ValueError, match="did not answer with JSON"):
         provider.complete_structured([Message("user", "hi")], "m", {})
+
+
+def test_a_tool_calls_extra_survives_a_stored_transcript():
+    messages = [Message("assistant", "", tool_calls=[ToolCall(id="c1", name="t", arguments={}, extra={"thought_signature": "c2ln"})])]
+    stored = json.loads(json.dumps(serialize_messages(messages)))
+    assert deserialize_messages(stored) == messages
+
+
+def test_a_tool_call_without_extra_is_stored_as_before():
+    stored = serialize_messages([Message("assistant", "", tool_calls=[ToolCall(id="c1", name="t", arguments={})])])
+    assert stored[0]["tool_calls"] == [{"id": "c1", "name": "t", "arguments": {}}]

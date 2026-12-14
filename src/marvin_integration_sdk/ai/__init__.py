@@ -196,6 +196,9 @@ class ToolCall:
     id: str
     name: str
     arguments: dict
+    extra: dict = field(default_factory=dict)
+    """What the vendor wants echoed back with this call (e.g. Gemini's thought signature). JSON-safe: it is stored with a
+    paused run's transcript. Only the provider that set it reads it."""
 
 
 @dataclass
@@ -226,11 +229,20 @@ def serialize_messages(messages: list[Message]) -> list[dict]:
             ]
         d: dict = {"role": m.role, "content": content}
         if m.tool_calls:
-            d["tool_calls"] = [{"id": c.id, "name": c.name, "arguments": dict(c.arguments or {})} for c in m.tool_calls]
+            d["tool_calls"] = [
+                {"id": c.id, "name": c.name, "arguments": dict(c.arguments or {}), **({"extra": dict(c.extra)} if c.extra else {})}
+                for c in m.tool_calls
+            ]
         if m.tool_call_id:
             d["tool_call_id"] = m.tool_call_id
         out.append(d)
     return out
+
+
+def _tool_call(data: dict) -> ToolCall:
+    return ToolCall(
+        id=str(data.get("id")), name=str(data.get("name")), arguments=dict(data.get("arguments") or {}), extra=dict(data.get("extra") or {})
+    )
 
 
 def deserialize_messages(data) -> list[Message]:
@@ -253,9 +265,7 @@ def deserialize_messages(data) -> list[Message]:
             Message(
                 role=str(d.get("role") or "user"),
                 content=content,
-                tool_calls=[ToolCall(id=str(c.get("id")), name=str(c.get("name")), arguments=dict(c.get("arguments") or {})) for c in calls]
-                if calls
-                else None,
+                tool_calls=[_tool_call(c) for c in calls] if calls else None,
                 tool_call_id=d.get("tool_call_id") or None,
             )
         )
@@ -302,6 +312,9 @@ class AIProvider(ABC):
     provider_type: ClassVar[str] = ""
     """The slug workspaces select it by and executions record (``openai``, ``anthropic``…)."""
     display_name: ClassVar[str] = ""
+    logo: ClassVar[str] = ""
+    """Optional official logo, as ``IntegrationProvider.logo``: an ``.svg`` or ``.png`` in this class's package, read with
+    ``load_logo``. Marvin validates it and shows it beside the provider's name."""
     credentials: ClassVar[tuple[Credential, ...]] = ()
 
     supports_vision: ClassVar[bool] = False

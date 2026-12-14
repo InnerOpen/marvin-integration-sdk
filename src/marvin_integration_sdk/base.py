@@ -328,6 +328,12 @@ class IntegrationProvider(ABC):
         network here: ``ctx`` carries the connection's config, not its secret. Default: nothing."""
         return []
 
+    def estimate_cost(self, key: str, args: dict) -> dict | None:
+        """What a call to action ``key`` might spend, for the approval card, while Marvin has measured none yet. Optional:
+        return ``{"amount": number, "unit": "credits", "basis": "per …"}`` (``unit`` and ``basis`` optional), or None (the
+        default) to say nothing. Shown as a guess. No network: there is no context here."""
+        return None
+
     def result_status(self, word: str, action: str | None = None) -> str | None:
         """Marvin's status (``in_flight``, ``succeeded`` or ``failed``) for a word this service uses for how a
         hand-off is going, or None when the word is unknown. The default reads ``HandsOff.statuses`` (of the named
