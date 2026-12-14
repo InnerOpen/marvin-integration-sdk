@@ -50,7 +50,7 @@ def test_an_error_defaults_to_an_unknown_code_with_nothing_saved():
 
 
 def test_an_error_survives_pickling():
-    # The core may move a failure across a process boundary before it applies the policy.
+    # The code and partial progress must not be lost by a copy of the error.
     err = pickle.loads(pickle.dumps(IntegrationError("Too many requests", code="rate_limited", partial={"posted": 3})))
     assert str(err) == "Too many requests"
     assert (err.code, err.partial) == ("rate_limited", {"posted": 3})

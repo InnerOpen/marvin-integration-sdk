@@ -33,18 +33,6 @@ class IntegrationError(ValueError):
         self.partial = partial
         self.retry_after = retry_after
 
-    def __reduce__(self):
-        # Keyword-only arguments don't survive the default exception pickling, and the core may move
-        # a failure across a process boundary before applying the policy.
-        return (_restore_error, (type(self), self.args, self.__dict__))
-
-
-def _restore_error(cls, args, state):
-    err = cls.__new__(cls)
-    Exception.__init__(err, *args)
-    err.__dict__.update(state)
-    return err
-
 
 def _is_number(value) -> bool:
     return isinstance(value, int | float) and not isinstance(value, bool)
