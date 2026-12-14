@@ -77,6 +77,10 @@ Marvin validates the logo before serving it and falls back to `icon` when it ref
 `url(…)`/`@import` pointing anywhere but `#fragment`. Use a plain, self-contained mark — optimise it
 (e.g. with SVGO) and inline any gradients.
 
+The conformance kits (`IntegrationContract`, `StorageProviderContract`, `AIProviderContract`) check a declared logo
+against these rules from 0.23.0, so a plugin needs no logo test of its own beyond saying which file it declares.
+`marvin_integration_sdk.logo.logo_problems(name, data)` is the check itself.
+
 ## What a post may hold: `post_limits` (0.19.0)
 
 A provider that posts (a `social.post` action) states its network's numbers once, so Marvin can check a caption before it
@@ -326,6 +330,28 @@ ProviderAction(
 silently record nothing). A call that fails has no result to read, so it records nothing either: its failure reaches people
 through the error policy, as for any action. Marvin also records a hands-off action it runs itself, outside a workflow step
 (a site rebuild's deploy action, wired to an event), the same way; there is no step to declare anything in.
+
+## Shared helpers (0.23.0)
+
+What every plugin needs around `ctx.http`, and what the social networks share. A plugin that imports any of these needs
+`marvin-integration-sdk>=0.23`.
+
+- `marvin_integration_sdk.http`: `header(resp, name)` reads a response header whatever its case; `retry_after(resp)`
+  turns `Retry-After` (seconds or an HTTP date) into seconds for `IntegrationError(retry_after=…)`;
+  `encode_multipart([FormPart(name, data, filename=None, content_type=None), …])` returns the body and `Content-Type`
+  for a multipart upload, with `safe_filename` for names that came from outside.
+- `marvin_integration_sdk.media`: `sniff_image(data)` gives a JPEG, PNG, GIF or WebP's MIME type from its first bytes.
+- `marvin_integration_sdk.social`: `social_action(kind, network=…, label=…, description=…, inputs={…}, outputs={…})`
+  declares a `social.*` action, the shape from the SDK and the words and limits from the plugin; `flag` reads a yes/no
+  argument, `parse_timestamp` a network's timestamp, and `encode_cursor` / `decode_cursor` / `page_after` page comments
+  by time.
+- `marvin_integration_sdk.ai.cache_priced(input_per_1m, output_per_1m, cache_write_ratio=None)`: a `ModelPrice` whose
+  cache rates follow the input rate. `AIProvider.test_connection` now defaults to listing the models.
+
+```python
+social_action("like", network="mastodon", label="Favourite a status", description="Favourite a status by id.",
+              inputs={"comment_id": {"description": "The status id."}})
+```
 
 ## Error handling
 

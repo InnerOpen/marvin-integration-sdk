@@ -7,6 +7,7 @@ import textwrap
 import pytest
 
 from marvin_integration_sdk import IntegrationProvider, load_logo
+from marvin_integration_sdk.logo import MAX_LOGO_BYTES, check_logo, logo_problems
 
 SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1"/></svg>'
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
@@ -41,6 +42,7 @@ def make_package(tmp_path, monkeypatch):
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
         made.append(name)
+        importlib.invalidate_caches()
         module = importlib.import_module(name if in_init else f"{name}.provider")
         return module.Provider
 
@@ -96,3 +98,44 @@ def test_a_non_string_logo_is_none():
         logo = 42
 
     assert load_logo(_Odd) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "data"),
+    [
+        ("logo.png", b"GIF89a not a png"),
+        ("logo.png", PNG + b"\0" * MAX_LOGO_BYTES),
+        ("logo.svg", b'<!DOCTYPE svg><svg xmlns="http://www.w3.org/2000/svg"/>'),
+        ("logo.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><!ENTITY x "y"></svg>'),
+        ("logo.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
+        ("logo.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>'),
+        ("logo.svg", b'<svg xmlns="http://www.w3.org/2000/svg" onload="x()"/>'),
+        ("logo.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><use href="https://e.example/a.svg#b"/></svg>'),
+        ("logo.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><image xlink:href="data:image/png;base64,AA"/></svg>'),
+        ("logo.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:x()"/></svg>'),
+        ("logo.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><path style="fill:url(https://e.example/p)"/></svg>'),
+        ("logo.svg", b'<svg xmlns="http://www.w3.org/2000/svg"><style>@import "https://e.example/a.css";</style></svg>'),
+        ("logo.gif", b"GIF89a"),
+    ],
+)
+def test_logo_problems_refuses_what_core_refuses(name, data):
+    assert logo_problems(name, data)
+
+
+def test_logo_problems_allows_fragment_references():
+    svg = (
+        b'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'
+        b'<defs><linearGradient id="g"/></defs><path fill="url(#g)" stroke-linejoin="round"/>'
+        b'<use xlink:href="#g"/></svg>'
+    )
+    assert logo_problems("logo.svg", svg) == []
+
+
+def test_check_logo_reports_a_missing_an_empty_and_a_refused_logo(make_package):
+    good = make_package("lg_good", "logo.svg", {"logo.svg": SVG})
+    missing = make_package("lg_missing", "logo.svg", {})
+    empty = make_package("lg_empty", "logo.svg", {"logo.svg": b""})
+    refused = make_package("lg_refused", "logo.svg", {"logo.svg": b"<svg onload='x()'/>"})
+    none = make_package("lg_none", "", {})
+    assert check_logo(good) == [] and check_logo(none) == []
+    assert check_logo(missing) and check_logo(empty) and check_logo(refused)

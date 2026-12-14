@@ -12,7 +12,7 @@ method then runs against it:
 
 The class name doesn't start with ``Test``, so pytest only collects your subclass. It checks what Marvin relies on
 without Marvin: the catalog entry serialises, keys are unique, every recipe passes ``check_recipe``, every Playbook passes
-``check_playbook``, and a declared guide loads. Marvin validates recipe definitions against its workflow model on top of this.
+``check_playbook``, a declared guide loads, and a declared logo ships in the package and passes ``logo_problems``. Marvin validates recipe definitions against its workflow model on top of this.
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ import json
 import pytest
 
 from .base import hands_off_problems
+from .logo import check_logo
 from .playbooks import check_playbook
 from .recipes import MAX_GUIDE_BYTES, check_recipe, load_guide
 
@@ -76,6 +77,11 @@ class IntegrationContract:
     def test_hands_off_is_well_formed(self, provider):
         problems = [p for a in provider.actions for p in hands_off_problems(a)]
         assert not problems, problems
+
+    def test_logo_is_servable(self, provider):
+        assert not check_logo(provider), check_logo(provider)
+        if provider.logo:
+            assert provider.icon, "keep `icon`: Marvin falls back to it when it refuses the logo"
 
     def test_guide_loads(self, provider):
         if not getattr(provider, "guide", ""):

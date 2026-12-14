@@ -176,11 +176,5 @@ class FakeAIProvider(AIProvider):
     def list_models(self) -> list[str]:
         return list(self.transport.send({"op": "models"}).get("models") or [])
 
-    def test_connection(self) -> tuple[bool, str]:
-        try:
-            return True, f"Connected — {len(self.list_models())} models available"
-        except Exception as e:  # noqa: BLE001 — reported, never raised
-            return False, str(e)
-
 
 plugin = AIProviderPlugin(slug="fake", name="Fake (tests)", provider=FakeAIProvider, description="Scripted answers for tests.")

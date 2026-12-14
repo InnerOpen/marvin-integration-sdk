@@ -27,6 +27,7 @@ from __future__ import annotations
 import json
 import pytest
 
+from ..logo import check_logo
 from . import (
     AIProvider,
     AIProviderPlugin,
@@ -71,6 +72,9 @@ class AIProviderContract:
         assert isinstance(cls.display_name, str) and cls.display_name
         plugin = AIProviderPlugin(slug=cls.provider_type, name=cls.display_name, provider=cls)
         assert plugin.slug == cls.provider_type
+
+    def test_logo_is_servable(self, provider):
+        assert not check_logo(type(provider)), check_logo(type(provider))
 
     def test_builds_from_its_credentials(self, provider):
         cls = type(provider)

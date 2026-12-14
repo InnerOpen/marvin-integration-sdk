@@ -49,6 +49,7 @@ __all__ = [
     "ModelPrice",
     "ToolCall",
     "ToolDefinition",
+    "cache_priced",
     "deserialize_messages",
     "masked_credentials",
     "price_for",
@@ -149,6 +150,17 @@ class ModelPrice:
         write_rate = self.input_per_1m if self.cache_write_per_1m is None else self.cache_write_per_1m
         per_1m = plain * self.input_per_1m + cached * cached_rate + written * write_rate + completion_tokens * self.output_per_1m
         return round(per_1m / 1_000_000, 8)
+
+
+def cache_priced(input_per_1m: float, output_per_1m: float, *, cache_read_ratio: float = 0.1, cache_write_ratio: float | None = None) -> ModelPrice:
+    """A ``ModelPrice`` whose prompt-cache rates follow the input rate, as vendors publish them: a cached token costs
+    ``cache_read_ratio`` of the input rate, writing one costs ``cache_write_ratio`` of it (None: no write premium)."""
+    return ModelPrice(
+        input_per_1m=input_per_1m,
+        output_per_1m=output_per_1m,
+        cached_input_per_1m=round(input_per_1m * cache_read_ratio, 6),
+        cache_write_per_1m=None if cache_write_ratio is None else round(input_per_1m * cache_write_ratio, 6),
+    )
 
 
 def price_for(prices: Mapping[str, ModelPrice], model_id: str) -> ModelPrice | None:
@@ -405,9 +417,16 @@ class AIProvider(ABC):
     def list_models(self) -> list[str]:
         """Model ids available from this provider."""
 
-    @abstractmethod
     def test_connection(self) -> tuple[bool, str]:
-        """Validate the connection and credentials; ``(success, message)``. Never raises."""
+        """Validate the connection and credentials; ``(success, message)``. Never raises.
+
+        Default (0.23.0): ``list_models``. Override it where listing models proves nothing about the credentials, or
+        where a working key may not list them.
+        """
+        try:
+            return True, f"Connected — {len(self.list_models())} models available"
+        except Exception as e:  # noqa: BLE001 — reported to the admin, never raised
+            return False, str(e)
 
     def execute_operation(
         self,

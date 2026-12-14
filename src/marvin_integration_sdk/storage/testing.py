@@ -27,6 +27,7 @@ from pathlib import Path
 
 import pytest
 
+from ..logo import check_logo
 from . import BackupTarget, StorageProvider, TargetObject, workspace_settings_problems
 
 __all__ = ["BackupTargetContract", "StorageProviderContract"]
@@ -48,6 +49,9 @@ class StorageProviderContract:
         """A provider offering workspace buckets declares only its own settings, requires every credential and names
         its endpoint and public URL settings among them (``workspace_settings_problems``)."""
         assert workspace_settings_problems(type(provider)) == []
+
+    def test_logo_is_servable(self, provider):
+        assert not check_logo(provider), check_logo(provider)
 
     def test_round_trip(self, provider):
         meta = self._put(provider, "ws/assets/2026/07/a-photo.txt")

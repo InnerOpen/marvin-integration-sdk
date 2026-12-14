@@ -16,6 +16,7 @@ from marvin_integration_sdk.ai import (
     ImagePart,
     Message,
     ModelPrice,
+    cache_priced,
     ToolCall,
     deserialize_messages,
     masked_credentials,
@@ -188,3 +189,22 @@ def test_a_tool_calls_extra_survives_a_stored_transcript():
 def test_a_tool_call_without_extra_is_stored_as_before():
     stored = serialize_messages([Message("assistant", "", tool_calls=[ToolCall(id="c1", name="t", arguments={})])])
     assert stored[0]["tool_calls"] == [{"id": "c1", "name": "t", "arguments": {}}]
+
+
+def test_test_connection_defaults_to_listing_models():
+    class Listing(FakeAIProvider):
+        def list_models(self):
+            return ["a", "b"]
+
+    class Broken(FakeAIProvider):
+        def list_models(self):
+            raise RuntimeError("bad key")
+
+    assert Listing.test_connection is AIProvider.test_connection
+    assert Listing().test_connection() == (True, "Connected — 2 models available")
+    assert Broken().test_connection() == (False, "bad key")
+
+
+def test_cache_priced_follows_the_input_rate():
+    assert cache_priced(3.0, 15.0) == ModelPrice(3.0, 15.0, cached_input_per_1m=0.3)
+    assert cache_priced(3.0, 15.0, cache_write_ratio=1.25) == ModelPrice(3.0, 15.0, cached_input_per_1m=0.3, cache_write_per_1m=3.75)
