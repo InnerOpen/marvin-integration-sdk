@@ -439,8 +439,8 @@ class AIProvider(ABC):
 class AIProviderPlugin:
     """What a ``marvin.ai_providers`` entry point exports (the object, or a callable returning it).
 
-    ``slug`` is the provider's ``provider_type``. A plugin whose slug matches one of Marvin's built-in
-    providers replaces it; two plugins can't share a slug.
+    ``slug`` is the provider's ``provider_type``. Marvin core ships no AI provider of its own; two plugins
+    can't share a slug.
     """
 
     slug: str

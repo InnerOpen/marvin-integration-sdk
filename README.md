@@ -1,9 +1,9 @@
 # marvin-integration-sdk
 
-The contract for building [Marvin](https://claude.ai/code) integrations — credentialed connections to
+The contract for building [Marvin](https://github.com/InnerOpen/marvin) integrations — credentialed connections to
 external services (deploy hooks, RSS, search indexes, notifiers…).
 
-An integration is a **provider**: a manifest (credentials, config schema, actions, emitted events,
+An integration is a **provider**: a manifest (credentials, config schema, actions,
 the workspace content it needs)
 plus handlers. Providers are pure with respect to Marvin — they receive `config`, the resolved
 `secret`, a `logger`, and an `http` helper, and they **return** results/events. They never touch the
@@ -505,8 +505,7 @@ plugin = AIProviderPlugin(slug="acme", name="Acme AI", provider=AcmeProvider)
 acme = "acme_marvin:plugin"
 ```
 
-A plugin whose slug matches a provider built into Marvin core replaces it (that is how a vendor leaves
-core without a flag day); two plugins can't share a slug. Run the conformance kit over a fake of your
+Marvin core ships no AI provider of its own; two plugins can't share a slug. Run the conformance kit over a fake of your
 vendor's server: implement `FakeTransport` (queue neutral replies, translate them to your wire format,
 record the request) and subclass `AIProviderContract`. `marvin_integration_sdk.ai.fake` holds the
 reference `FakeAIProvider` + `ScriptedTransport`, which pass the kit and serve as the fake provider in

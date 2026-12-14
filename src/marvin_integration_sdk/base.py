@@ -2,10 +2,14 @@
 The Marvin integration contract.
 
 A *provider* is a manifest — the credentials it needs, the config it takes, the actions it exposes,
-and the events it emits — plus handlers. Crucially, a provider is **pure with respect to Marvin**:
+and the workspace content it needs — plus handlers. Crucially, a provider is **pure with respect to Marvin**:
 it receives ``config``, the resolved ``secret``, a ``logger``, and an ``http`` helper, and it
-**returns** results/events. It never touches the database or the event bus — the core owns all
+**returns** results. It never touches the database or the event bus — the core owns all
 persistence and dispatch. That keeps plugins decoupled from core internals and small to depend on.
+
+``poll``, ``on_webhook``, ``PolledEvent``, ``ProviderEvent`` and ``emits`` are declared here, but Marvin raises
+no events from them and never calls the two hooks. To bring content in, declare an action that returns
+``records`` and run it from a scheduled task.
 """
 
 from __future__ import annotations
@@ -56,7 +60,7 @@ class CredentialField:
 
 @dataclass(frozen=True)
 class ProviderEvent:
-    """An inbound event this integration can emit onto the bus (polled or webhook-pushed)."""
+    """An event declared in ``emits``. Marvin lists it in the provider catalog; nothing raises it."""
 
     key: str
     label: str
@@ -198,7 +202,7 @@ class ContentBlueprint:
 
 @dataclass
 class PolledEvent:
-    """An event a source provider produced. The provider returns these; the core dispatches them."""
+    """What ``poll`` and ``on_webhook`` return. Marvin calls neither, so nothing dispatches these."""
 
     event_key: str  # matches a ProviderEvent.key declared in `emits`
     dedup_key: str  # stable id (feed guid, etc.) so the core can skip duplicates
@@ -212,7 +216,7 @@ class IntegrationContext:
     Everything a provider handler is given — and nothing more.
 
     No database session, no event bus: a provider gets its config, its resolved secret, a logger,
-    and a safe HTTP client, then returns. The core resolves secrets and dispatches returned events.
+    and a safe HTTP client, then returns. The core resolves secrets and stores what comes back.
     """
 
     config: dict
@@ -309,11 +313,11 @@ class IntegrationProvider(ABC):
         raise NotImplementedError(f"{self.slug} does not implement actions")
 
     def poll(self, ctx: IntegrationContext) -> list[PolledEvent]:
-        """For polled sources: return events to dispatch. The core dispatches them."""
+        """Not called by Marvin. To read from a source, use an action run by a scheduled task."""
         return []
 
     def on_webhook(self, payload: dict, ctx: IntegrationContext) -> PolledEvent | None:
-        """For webhook-pushed sources: translate a raw payload into a bus event."""
+        """Not called by Marvin. For social inbox deliveries see ``inbox_items_from_webhook``."""
         return None
 
     def inbox_items_from_webhook(self, payload: dict, ctx: IntegrationContext) -> list[dict]:
